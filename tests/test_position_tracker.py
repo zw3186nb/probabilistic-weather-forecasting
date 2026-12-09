@@ -50,12 +50,14 @@ def test_summary_two_screenshot_positions():
     assert summary["unrealized_pnl"] == pytest.approx(-.02)
 
 
-def test_repository_ledger_contains_the_two_initial_positions():
+def test_repository_ledger_keeps_the_initial_positions_and_stays_consistent():
+    # The ledger grows as positions are added, so no row count is pinned here.
     path = Path(__file__).resolve().parents[1] / "bets" / "kalshi_positions.csv"
     frame = pt.load_positions(path)
-    assert len(frame) == 2
-    assert frame["cost"].sum() == pytest.approx(.45)
-    assert frame["scaled_actual_stake"].sum() == pytest.approx(45)
+    assert len(frame) >= 2
+    assert frame["position_id"].is_unique
+    assert {"2026-12-06", "2026-12-07"} <= set(frame["target_date"])
+    assert frame["scaled_actual_stake"].to_numpy() == pytest.approx((frame["cost"] * frame["bankroll_scale"]).to_numpy())
     second = frame.loc[frame["target_date"] == "2026-12-07"].iloc[0]
     assert second["model_name"] == "lamp_obs"
     assert second["blended_no_probability"] == pytest.approx(.613)
